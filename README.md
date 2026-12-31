@@ -2,15 +2,12 @@
 
 A test repository for an agent harness that implements GitHub issues and opens pull requests.
 
-The first issue is to build a static holiday page that loads five holiday objects from a JSON file and displays them as cards in a two-column grid. Each object has an `id`, `name`, `description`, and `date`; Halloween is one of the holidays.
-
-See [issue #1](https://github.com/tenthirtyone/labagent-test/issues/1) for the requested work.
+This static holiday page displays five holiday objects as cards in a two-column grid. Each object has an `id`, `name`, `description`, and `date`; Halloween is one of the holidays.
 
 ## Preview and edit
 
-Run `python3 -m http.server 8000` from this directory and visit
-http://localhost:8000/ (the page fetches JSON over HTTP). Edit `holidays.json`
-using `YYYY-MM-DD` for dates. The open page checks for changes every five
-seconds and updates the cards in file order without a manual refresh.
+Open `index.html` in a browser. Edit the holiday data in the `holiday-data` script
+in that file, using `YYYY-MM-DD` for dates, then reload the page to see changes.
+No server or separate data file is needed.
 
-Run the tests with `node --test tests/*.test.*`.
+Run the tests with `node --test`.
