@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -28,38 +27,34 @@ test('the calendar contains American or Christian holidays with their 2026 dates
 });
 
 test('Next.js serves the complete, linked calendar and styles', { timeout: 60000 }, async t => {
-  const socket = createServer();
-  await new Promise((resolve, reject) => socket.once('error', reject).listen(0, '127.0.0.1', resolve));
-  const port = socket.address().port;
-  await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
-
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-H', '127.0.0.1', '-p', String(port)], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+  const distDir = await mkdtemp('.next-test-');
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-H', '127.0.0.1', '-p', '0'], {
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CALENDAR_TEST_DIST_DIR: distDir },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  const closed = new Promise(resolve => server.once('close', resolve));
+  let spawnError;
+  server.on('error', error => { spawnError = error; });
   let output = '';
   server.stdout.on('data', chunk => { output += chunk; });
   server.stderr.on('data', chunk => { output += chunk; });
   t.after(async () => {
-    if (server.exitCode === null && server.signalCode === null) {
-      const exited = new Promise(resolve => server.once('exit', resolve));
-      server.kill('SIGTERM');
-      await exited;
-    }
+    server.kill('SIGTERM');
+    await closed;
+    await rm(distDir, { recursive: true, force: true });
   });
 
-  const base = `http://127.0.0.1:${port}`;
-  let response;
+  const localUrl = /Local:\s+(http:\/\/127\.0\.0\.1:\d+)/;
+  let base;
   for (let i = 0; i < 200; i++) {
+    if (spawnError) throw spawnError;
     if (server.exitCode !== null || server.signalCode !== null) assert.fail(`Next.js exited early:\n${output}`);
-    try {
-      response = await fetch(base);
-      break;
-    } catch {
-      await delay(100);
-    }
+    base = output.match(localUrl)?.[1];
+    if (base) break;
+    await delay(100);
   }
-  assert.ok(response, `Next.js did not start:\n${output}`);
+  assert.ok(base, `Next.js did not announce its local URL:\n${output}`);
+  const response = await fetch(base, { signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, 200);
   const html = await response.text();
 
@@ -90,11 +85,12 @@ test('Next.js serves the complete, linked calendar and styles', { timeout: 60000
 
   await t.test('serves responsive stacked layout and reduced-motion styles', async () => {
     const cssPath = html.match(/<link rel="stylesheet" href="([^"]+)"/)[1];
-    const cssResponse = await fetch(new URL(cssPath, base));
+    const cssResponse = await fetch(new URL(cssPath, base), { signal: AbortSignal.timeout(5000) });
     assert.equal(cssResponse.status, 200);
     const css = await cssResponse.text();
     assert.match(css, /\.holiday-section\s*\{[^}]*padding-block:/);
     assert.doesNotMatch(css, /grid-template-columns|display:\s*grid/);
+    assert.match(css, /a:focus-visible,\s*\.holiday-section:focus-visible\s*\{[^}]*outline:/);
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
   });
 });
