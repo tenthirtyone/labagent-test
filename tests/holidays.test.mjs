@@ -12,6 +12,14 @@ const expected = [
   ['Christmas', '2026-12-25', 'December 25, 2026'],
 ];
 
+const themedContent = [
+  ['easter', '🌷', 'Fresh blooms &amp; new beginnings', 'pastel eggs'],
+  ['independence', '🇺🇸', 'A backyard kind of celebration', 'fireworks'],
+  ['halloween', '🎃', 'Pumpkins on the porch', 'jack-o’-lanterns'],
+  ['thanksgiving', '🍂', 'A place for everyone at the table', 'gratitude'],
+  ['christmas', '🎄', 'Comfort, joy &amp; a little sparkle', 'ornaments'],
+];
+
 // Exercise the actual Next.js server, rather than a standalone copy of the page.
 test('Next.js serves the complete holiday landing page', { timeout: 60000 }, async (t) => {
   const socket = createServer();
@@ -69,6 +77,14 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
     assert.ok(content.includes(`<time dateTime="${date}">${formatted}</time>`));
     assert.ok(content.includes(`<h2 id="holiday-title-${id}">${name}</h2>`));
     assert.equal([...content.matchAll(/<p>[^<]+<\/p>/g)].length, 2, `${name} has description and traditions`);
+    const [theme, motif, heading, detail] = themedContent[i];
+    assert.ok(content.includes(`class="holiday-card theme-${theme}"`), `${name} has its own theme`);
+    assert.ok(content.includes(`aria-hidden="true">${motif}</span>`), `${name} has a decorative motif`);
+    assert.ok(content.includes(`aria-label="${name} gathering ideas"`));
+    assert.ok(content.includes(`<h3>${heading}</h3>`));
+    const ideas = content.match(/<aside[^>]*>([\s\S]*?)<\/aside>/)[1];
+    assert.equal([...ideas.matchAll(/<li>/g)].length, 3, `${name} has gathering ideas`);
+    assert.ok(ideas.includes(detail), `${name} has holiday-specific inspiration`);
   }
   assert.match(html, /Easter celebrates the resurrection of Jesus Christ/);
   assert.match(html, /families may also decorate trees, exchange gifts and share a meal/);
@@ -81,4 +97,14 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   assert.match(styles, /prefers-reduced-motion/);
   assert.match(styles, /\.holiday-section\s*\{[^}]*padding-block:/);
   assert.doesNotMatch(styles, /grid-template-columns|display:\s*grid/);
+  const palettes = themedContent.map(([theme]) => {
+    const rule = styles.match(new RegExp(`\\.theme-${theme}\\s*\\{([^}]+)\\}`));
+    assert.ok(rule, `${theme} palette is present in the served stylesheet`);
+    for (const token of ['--ink:', '--accent:', '--paper:', '--panel:', '--edge:']) {
+      assert.ok(rule[1].includes(token), `${theme} defines ${token}`);
+    }
+    return rule[1];
+  });
+  assert.equal(new Set(palettes).size, themedContent.length, 'each holiday has a distinct palette');
+  assert.match(styles, /@media \(max-width: 52rem\)/);
 });
