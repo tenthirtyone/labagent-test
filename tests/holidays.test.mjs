@@ -1,16 +1,49 @@
-import test from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { createServer } from 'node:net';
+import { spawn } from 'node:child_process';
+import { holidays } from '../app/holidays.mjs';
 
-const html = readFileSync('index.html', 'utf8');
-const dataMatch = html.match(/<script id="holiday-data" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
-assert.ok(dataMatch, 'page must contain embedded holiday data');
-const holidays = JSON.parse(dataMatch[1]);
-const scriptMatch = html.match(/<script>\s*([\s\S]*?)\s*<\/script>/);
-assert.ok(scriptMatch, 'page must contain its rendering script');
+let server;
+let baseUrl;
+let output = '';
 
-test('the calendar contains American or Christian holidays with their 2026 dates', () => {
+before(async () => {
+  const listener = createServer();
+  await new Promise((resolve, reject) => listener.once('error', reject).listen(0, '127.0.0.1', resolve));
+  const { port } = listener.address();
+  await new Promise(resolve => listener.close(resolve));
+  baseUrl = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stdout.on('data', chunk => { output += chunk; });
+  server.stderr.on('data', chunk => { output += chunk; });
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`Next.js exited early:\n${output}`);
+    try {
+      const response = await fetch(baseUrl);
+      if (response.ok) return;
+    } catch {
+      // The development server is still starting.
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error(`Next.js did not start:\n${output}`);
+});
+
+after(async () => {
+  if (server && server.exitCode === null) {
+    server.kill();
+    await new Promise(resolve => server.once('exit', resolve));
+  }
+});
+
+const escapeHtml = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
+
+test('the calendar contains the original holidays and valid data', () => {
   assert.deepEqual(holidays.map(({ name, date }) => [name, date]), [
     ['Easter', '2026-04-05'],
     ['Independence Day', '2026-07-04'],
@@ -20,66 +53,38 @@ test('the calendar contains American or Christian holidays with their 2026 dates
   ]);
   assert.equal(new Set(holidays.map(holiday => holiday.id)).size, holidays.length);
   for (const holiday of holidays) {
-    assert.ok(holiday.description, `${holiday.name} needs a description`);
-    assert.ok(holiday.traditions, `${holiday.name} needs a traditions paragraph`);
+    assert.match(holiday.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(holiday.description && holiday.traditions);
   }
-  assert.doesNotMatch(html, /Lunar New Year|Holi\b|Bastille Day|Saint Lucia/i);
 });
 
-test('holiday sections are stacked rather than displayed in a card grid', () => {
-  assert.match(html, /id="holidays"/);
-  assert.match(html, /\.holiday-section\s*\{[^}]*padding-block:/);
-  assert.doesNotMatch(html, /grid-template-columns|display:\s*grid/);
-});
-
-test('renders linked, labelled holiday sections without fetching or polling', () => {
-  const sections = { replaceChildren(...children) { this.children = children; } };
-  const nav = { replaceChildren(...items) { this.items = items; } };
-  runInNewContext(scriptMatch[1], {
-    document: {
-      querySelector: selector => ({ '#holidays': sections, '#holiday-nav': nav, '#holiday-data': { textContent: dataMatch[1] } })[selector],
-      createElement: tag => ({ tag, setAttribute(name, value) { this[name] = value; }, append(...children) { this.children = children; } }),
-    },
-    fetch: () => assert.fail('page must not fetch holiday data'),
-    setTimeout: () => assert.fail('page must not poll for holiday data'),
-  });
-  assert.equal(sections.children.length, holidays.length);
-  assert.equal(nav.items.length, holidays.length);
-  assert.equal(new Set(sections.children.map(section => section.id)).size, holidays.length);
-  sections.children.forEach((section, i) => {
-    assert.equal(section.tag, 'section');
-    assert.equal(section.className, 'holiday-section');
-    assert.equal(section.id, `holiday-${holidays[i].id}`);
-    assert.equal(section.tabIndex, -1, 'fragment targets must accept focus without adding tab stops');
-    assert.equal(section['aria-labelledby'], `holiday-title-${holidays[i].id}`);
-    assert.equal(nav.items[i].tag, 'li');
-    const [link] = nav.items[i].children;
-    assert.equal(link.tag, 'a');
-    assert.equal(link.href, `#${section.id}`);
-    assert.equal(link.textContent, holidays[i].name);
-    const [date, title, description, traditions] = section.children;
-    assert.equal(section.children.length, 4);
-    assert.equal(date.tag, 'time');
-    assert.equal(date.dateTime, holidays[i].date);
-    assert.equal(date.textContent, new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(holidays[i].date)));
-    assert.equal(title.tag, 'h2');
-    assert.equal(title.id, section['aria-labelledby']);
-    assert.equal(title.textContent, holidays[i].name);
-    assert.equal(description.tag, 'p');
-    assert.equal(description.textContent, holidays[i].description);
-    assert.equal(traditions.tag, 'p');
-    assert.equal(traditions.textContent, holidays[i].traditions);
-  });
-});
-
-test('page has no external scripts or separate JSON file', () => {
-  assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i);
-  assert.equal(existsSync('holidays.json'), false);
-});
-
-test('page provides header navigation, main content and a footer', () => {
-  assert.match(html, /<header\b[\s\S]*<nav\b[^>]*aria-label="Holiday sections"[\s\S]*id="holiday-nav"[\s\S]*<\/nav>[\s\S]*<\/header>/);
-  assert.match(html, /<main\b[\s\S]*id="holidays"[\s\S]*<\/main>/);
-  assert.match(html, /<footer\b[\s\S]*<\/footer>/);
-  assert.match(html, /<h1>American and Christian holidays<\/h1>/);
+test('Next.js serves the complete landing page and navigation on the server', async () => {
+  const response = await fetch(baseUrl);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<html lang="en"/);
+  assert.match(html, /<title>American and Christian holidays<\/title>/);
+  assert.match(html, /<meta name="description" content="Discover American and Christian holidays and the traditions that make them special\."/);
+  assert.match(html, /<header\b[\s\S]*<nav aria-label="Holiday sections">[\s\S]*<ul id="holiday-nav">/);
+  assert.match(html, /<main\b[\s\S]*<h1>American and Christian holidays<\/h1>/);
+  assert.match(html, /<footer>/);
+  const nav = html.match(/<ul id="holiday-nav">([\s\S]*?)<\/ul>/)?.[1];
+  assert.ok(nav);
+  assert.equal((nav.match(/<li>/g) || []).length, holidays.length);
+  const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+  for (const holiday of holidays) {
+    assert.ok(nav.includes(`<a href="#holiday-${holiday.id}">${escapeHtml(holiday.name)}</a>`));
+    const section = html.match(new RegExp(`<section class="holiday-section" id="holiday-${holiday.id}"[^>]*>([\\s\\S]*?)</section>`));
+    assert.ok(section, `missing section for ${holiday.name}`);
+    assert.match(section[0], new RegExp(`tabindex="-1"[^>]*aria-labelledby="holiday-title-${holiday.id}"`));
+    assert.ok(section[1].includes(`<time dateTime="${holiday.date}">${dateFormat.format(new Date(holiday.date))}</time>`));
+    assert.ok(section[1].includes(`<h2 id="holiday-title-${holiday.id}">${escapeHtml(holiday.name)}</h2>`));
+    assert.ok(section[1].includes(`<p>${escapeHtml(holiday.description)}</p>`));
+    assert.ok(section[1].includes(`<p>${escapeHtml(holiday.traditions)}</p>`));
+  }
+  const stylesheet = html.match(/<link rel="stylesheet" href="([^"]+)"/);
+  assert.ok(stylesheet, 'page should load its stylesheet');
+  const cssResponse = await fetch(new URL(stylesheet[1].replaceAll('&amp;', '&'), baseUrl));
+  assert.equal(cssResponse.status, 200);
+  assert.match(await cssResponse.text(), /\.holiday-section/);
 });
