@@ -31,22 +31,33 @@ test('page declares two columns on the card container', () => {
 
 test('renders each embedded entry as a card without fetching or polling', () => {
   const grid = { replaceChildren(...cards) { this.cards = cards; } };
+  const nav = { replaceChildren(...items) { this.items = items; } };
   runInNewContext(scriptMatch[1], {
     document: {
-      querySelector: selector => ({ '#holidays': grid, '#holiday-data': { textContent: dataMatch[1] } })[selector],
-      createElement: tag => ({ tag, append(...children) { this.children = children; } }),
+      querySelector: selector => ({ '#holidays': grid, '#holiday-nav': nav, '#holiday-data': { textContent: dataMatch[1] } })[selector],
+      createElement: tag => ({ tag, setAttribute(name, value) { this[name] = value; }, append(...children) { this.children = children; } }),
     },
     fetch: () => assert.fail('page must not fetch holiday data'),
     setTimeout: () => assert.fail('page must not poll for holiday data'),
   });
   assert.equal(grid.cards.length, holidays.length);
+  assert.equal(nav.items.length, holidays.length);
+  assert.equal(new Set(grid.cards.map(card => card.id)).size, holidays.length);
   grid.cards.forEach((card, i) => {
     assert.equal(card.tag, 'article');
+    assert.equal(card.id, `holiday-${holidays[i].id}`);
+    assert.equal(card['aria-labelledby'], `holiday-title-${holidays[i].id}`);
+    assert.equal(nav.items[i].tag, 'li');
+    const [link] = nav.items[i].children;
+    assert.equal(link.tag, 'a');
+    assert.equal(link.href, `#${card.id}`);
+    assert.equal(link.textContent, holidays[i].name);
     const [date, title, description] = card.children;
     assert.equal(date.tag, 'time');
     assert.equal(date.dateTime, holidays[i].date);
     assert.equal(date.textContent, new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(holidays[i].date)));
     assert.equal(title.tag, 'h2');
+    assert.equal(title.id, card['aria-labelledby']);
     assert.equal(title.textContent, holidays[i].name);
     assert.equal(description.tag, 'p');
     assert.equal(description.textContent, holidays[i].description);
@@ -56,4 +67,12 @@ test('renders each embedded entry as a card without fetching or polling', () => 
 test('page has no external scripts or separate JSON file', () => {
   assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i);
   assert.equal(existsSync('holidays.json'), false);
+});
+
+
+test('page provides header navigation, main content and a footer', () => {
+  assert.match(html, /<header\b[\s\S]*<nav\b[^>]*aria-label="Holiday sections"[\s\S]*id="holiday-nav"[\s\S]*<\/nav>[\s\S]*<\/header>/);
+  assert.match(html, /<main\b[\s\S]*id="holidays"[\s\S]*<\/main>/);
+  assert.match(html, /<footer\b[\s\S]*<\/footer>/);
+  assert.equal(holidays.length, 5);
 });
