@@ -36,3 +36,74 @@ footer p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Each celebration gets its own cozy, seasonal corner of the calendar. */
+.hero::after {
+  content: '✦  ✦  ✦';
+  display: block;
+  color: #b46c38;
+  letter-spacing: .4em;
+  margin-top: 1.5rem;
+}
+.holiday-section {
+  border: 0;
+  padding-block: 0 1.75rem;
+}
+.holiday-card {
+  --ink: #263b32;
+  --accent: #46634b;
+  --paper: #f4f2e7;
+  --panel: #e3eadb;
+  --edge: #bacbb5;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px #402c1812;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+.theme-easter { --ink: #35453a; --accent: #556e4b; --paper: #f8f4e9; --panel: #e8eddf; --edge: #c3d1ba; }
+.theme-independence { --ink: #253950; --accent: #9a3833; --paper: #f9f4e9; --panel: #e2eaf0; --edge: #b8c9d3; }
+.theme-halloween { --ink: #443139; --accent: #9b4b21; --paper: #fcf0df; --panel: #f1d9ba; --edge: #dcb992; }
+.theme-thanksgiving { --ink: #493b2c; --accent: #8c4e30; --paper: #f8f0df; --panel: #eae0c6; --edge: #d4c49f; }
+.theme-christmas { --ink: #254338; --accent: #9a3433; --paper: #f8f4e9; --panel: #dfeae1; --edge: #b7cbbb; }
+.holiday-story { flex: 2 1 32rem; padding: clamp(1.5rem, 4vw, 3.5rem); }
+.holiday-kicker, .ideas-label {
+  color: var(--accent);
+  display: block;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.holiday-kicker { margin-bottom: 1.5rem; }
+.holiday-card time { color: var(--accent); }
+.holiday-card h2 { margin-top: .5rem; }
+.holiday-ideas {
+  flex: 1 1 17rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: var(--panel);
+  border-left: 1px solid var(--edge);
+}
+.holiday-motif {
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  display: flex;
+  font-size: 2.5rem;
+  height: 5rem;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  width: 5rem;
+}
+.holiday-ideas h3 { font: bold 1.5rem/1.2 Georgia, serif; margin: .5rem 0 1rem; }
+.holiday-ideas ul { margin: 0; padding-left: 1.2rem; }
+.holiday-ideas li { padding-left: .25rem; }
+.holiday-ideas li + li { margin-top: .65rem; }
+.holiday-ideas li::marker { color: var(--accent); }
+@media (max-width: 52rem) {
+  .holiday-ideas { border-left: 0; border-top: 1px solid var(--edge); }
+}

@@ -27,10 +27,23 @@ export default function Home() {
           <div id="holidays">
             {holidays.map((holiday) => (
               <section className="holiday-section" id={`holiday-${holiday.id}`} tabIndex={-1} aria-labelledby={`holiday-title-${holiday.id}`} key={holiday.id}>
-                <time dateTime={holiday.date}>{dateFormat.format(new Date(holiday.date))}</time>
-                <h2 id={`holiday-title-${holiday.id}`}>{holiday.name}</h2>
-                <p>{holiday.description}</p>
-                <p>{holiday.traditions}</p>
+                <div className={`holiday-card theme-${holiday.theme}`}>
+                  <div className="holiday-story">
+                    <span className="holiday-kicker">{holiday.kicker}</span>
+                    <time dateTime={holiday.date}>{dateFormat.format(new Date(holiday.date))}</time>
+                    <h2 id={`holiday-title-${holiday.id}`}>{holiday.name}</h2>
+                    <p>{holiday.description}</p>
+                    <p>{holiday.traditions}</p>
+                  </div>
+                  <aside className="holiday-ideas" aria-label={`${holiday.name} gathering ideas`}>
+                    <span className="holiday-motif" aria-hidden="true">{holiday.motif}</span>
+                    <span className="ideas-label">A little inspiration</span>
+                    <h3>{holiday.ideasHeading}</h3>
+                    <ul>
+                      {holiday.ideas.map((idea) => <li key={idea}>{idea}</li>)}
+                    </ul>
+                  </aside>
+                </div>
               </section>
             ))}
           </div>
