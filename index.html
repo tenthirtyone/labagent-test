@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>American and Christian holidays</title>
+  <meta name="description" content="Discover American and Christian holidays and the traditions that make them special.">
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: #faf6ed;
+      color: #173e37;
+      font: 1rem/1.6 system-ui, sans-serif;
+    }
+    a { color: inherit; }
+    a:focus-visible, .holiday-section:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+    .container { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+    .site-header { background: #173e37; color: #fffaf0; }
+    .header-inner { padding-block: 1.25rem; }
+    .brand { margin: 0 0 .75rem; font: bold 1.25rem Georgia, serif; }
+    nav ul { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; list-style: none; padding: 0; margin: 0; }
+    nav a { font-size: .9rem; text-underline-offset: .25em; }
+    nav a:hover { color: #f6c98c; }
+    .hero { padding-block: clamp(3rem, 8vw, 6rem); max-width: 48rem; }
+    .eyebrow { margin: 0 0 1rem; color: #a43e18; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
+    h1 { font-size: clamp(2.8rem, 7vw, 5rem); margin: 0 0 1.25rem; }
+    .intro { max-width: 38rem; font-size: 1.15rem; margin: 0; }
+    .collection { padding-bottom: clamp(3rem, 8vw, 6rem); }
+    .holiday-section {
+      border-top: 1px solid #a9bdb5;
+      padding-block: clamp(2.5rem, 6vw, 4.5rem);
+      overflow-wrap: anywhere;
+      scroll-margin-top: 1rem;
+    }
+    time { color: #a43e18; font-size: .85rem; font-weight: bold; }
+    h2 { font-size: clamp(2rem, 4vw, 3rem); margin: .75rem 0 1.25rem; }
+    .holiday-section p { max-width: 42rem; margin: 0 0 1rem; }
+    .holiday-section p:last-child { margin-bottom: 0; }
+    footer { background: #173e37; color: #fffaf0; padding-block: 2rem; }
+    footer p { margin: 0; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <p class="brand">Holiday calendar</p>
+      <nav aria-label="Holiday sections">
+        <ul id="holiday-nav"></ul>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="hero">
+      <p class="eyebrow">A year of celebrations · 2026</p>
+      <h1>American and Christian holidays</h1>
+      <p class="intro">Explore American and Christian celebrations, their meaning, and the traditions that bring people together.</p>
+    </div>
+    <div class="collection">
+      <div id="holidays"></div>
+      <noscript>Please enable JavaScript to explore the holiday descriptions and navigation.</noscript>
+    </div>
+  </main>
+  <footer>
+    <div class="container"><p>Holiday calendar · Celebrating American and Christian traditions</p></div>
+  </footer>
+  <script id="holiday-data" type="application/json">
+[
+  {
+    "id": 1,
+    "name": "Easter",
+    "description": "Easter celebrates the resurrection of Jesus Christ and is a central holiday in Christianity.",
+    "traditions": "Many Christians attend church services on Easter Sunday. In the United States, families may also share a meal and organize Easter egg hunts.",
+    "date": "2026-04-05"
+  },
+  {
+    "id": 2,
+    "name": "Independence Day",
+    "description": "Independence Day commemorates the adoption of the Declaration of Independence on July 4, 1776.",
+    "traditions": "Across the United States, people mark the Fourth of July with parades, cookouts, concerts and fireworks.",
+    "date": "2026-07-04"
+  },
+  {
+    "id": 41,
+    "name": "Halloween",
+    "description": "Halloween is widely celebrated in the United States on October 31, the evening before All Saints' Day.",
+    "traditions": "Carved pumpkins light the way for costumed trick-or-treaters, while neighbors gather for parties and share spooky stories.",
+    "date": "2026-10-31"
+  },
+  {
+    "id": 3,
+    "name": "Thanksgiving",
+    "description": "Thanksgiving is a United States holiday observed on the fourth Thursday in November, often devoted to gratitude and gathering.",
+    "traditions": "Families and friends commonly share a meal that may include turkey, stuffing and pie. Parades and community meals are also part of the day for many.",
+    "date": "2026-11-26"
+  },
+  {
+    "id": 4,
+    "name": "Christmas",
+    "description": "Christmas celebrates the birth of Jesus Christ and is observed by Christians around the world.",
+    "traditions": "Church services, nativity scenes and carols are important to many Christians. In the United States, families may also decorate trees, exchange gifts and share a meal.",
+    "date": "2026-12-25"
+  }
+]
+  </script>
+  <script>
+const sections = document.querySelector('#holidays');
+const navigation = document.querySelector('#holiday-nav');
+const holidays = JSON.parse(document.querySelector('#holiday-data').textContent);
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+
+function holidaySection(holiday) {
+  const section = document.createElement('section');
+  section.className = 'holiday-section';
+  section.id = `holiday-${holiday.id}`;
+  section.tabIndex = -1;
+  section.setAttribute('aria-labelledby', `holiday-title-${holiday.id}`);
+  const date = document.createElement('time');
+  date.dateTime = holiday.date;
+  date.textContent = dateFormat.format(new Date(holiday.date));
+  const title = document.createElement('h2');
+  title.id = `holiday-title-${holiday.id}`;
+  title.textContent = holiday.name;
+  const description = document.createElement('p');
+  description.textContent = holiday.description;
+  const traditions = document.createElement('p');
+  traditions.textContent = holiday.traditions;
+  section.append(date, title, description, traditions);
+  return section;
+}
+
+function holidayLink(holiday) {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = `#holiday-${holiday.id}`;
+  link.textContent = holiday.name;
+  item.append(link);
+  return item;
+}
+
+sections.replaceChildren(...holidays.map(holidaySection));
+navigation.replaceChildren(...holidays.map(holidayLink));
+  </script>
+</body>
+</html>
