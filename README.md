@@ -1,18 +1,14 @@
 # Holiday calendar
 
-A Next.js landing page introducing American and Christian holidays and their traditions. The header links to each holiday section, and the layout adapts to smaller screens. The page and its navigation are rendered on the server, so they are available without JavaScript.
+A static landing page introducing American and Christian holidays and their traditions in individual sections. The header
+links to each holiday section, and the layout adapts to smaller screens.
 
-## Getting started
+## Preview and edit
 
-Use Node.js 20.19 or newer:
+Open `index.html` in a browser with JavaScript enabled. Edit the holiday data in
+the `holiday-data` script in that file, using unique `id` values and `YYYY-MM-DD`
+for dates. Each record includes a description and a traditions paragraph; reload the page to see changes. The navigation and holiday
+sections are generated from the same data. No server or separate data file is
+needed.
 
-```sh
-npm install
-npm run dev
-```
-
-Visit <http://localhost:3000>. For a production server, run `npm run build` followed by `npm start`.
-
-Edit the holiday records in `app/holidays.json`, using unique `id` values and `YYYY-MM-DD` dates. Each record includes a description and a traditions paragraph. The navigation and sections are generated from the same data.
-
-Run the tests with `node --test` (or `npm test`).
+Run the tests with `node --test`.
