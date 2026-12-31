@@ -29,7 +29,7 @@ test('page declares two columns on the card container', () => {
   assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
 });
 
-test('renders each embedded entry as a card without fetching or polling', () => {
+test('renders linked holiday cards without fetching or polling', () => {
   const grid = { replaceChildren(...cards) { this.cards = cards; } };
   const nav = { replaceChildren(...items) { this.items = items; } };
   runInNewContext(scriptMatch[1], {
@@ -46,6 +46,7 @@ test('renders each embedded entry as a card without fetching or polling', () => 
   grid.cards.forEach((card, i) => {
     assert.equal(card.tag, 'article');
     assert.equal(card.id, `holiday-${holidays[i].id}`);
+    assert.equal(card.tabIndex, -1, 'fragment targets must accept focus without adding tab stops');
     assert.equal(card['aria-labelledby'], `holiday-title-${holidays[i].id}`);
     assert.equal(nav.items[i].tag, 'li');
     const [link] = nav.items[i].children;

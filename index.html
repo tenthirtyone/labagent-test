@@ -15,7 +15,7 @@
       font: 1rem/1.6 system-ui, sans-serif;
     }
     a { color: inherit; }
-    a:focus-visible { outline: 3px solid #a43e18; outline-offset: 4px; }
+    a:focus-visible, article:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
     .container { width: min(100% - 2rem, 70rem); margin-inline: auto; }
     .site-header { background: #173e37; color: #fffaf0; }
     .header-inner { padding-block: 1.25rem; }
@@ -121,6 +121,7 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
 function holidayCard(holiday) {
   const card = document.createElement('article');
   card.id = `holiday-${holiday.id}`;
+  card.tabIndex = -1;
   card.setAttribute('aria-labelledby', `holiday-title-${holiday.id}`);
   const date = document.createElement('time');
   date.dateTime = holiday.date;
