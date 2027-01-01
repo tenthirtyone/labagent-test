@@ -1,8 +1,14 @@
 import { holidays } from './holidays';
+import { searchHolidays } from './holiday-search.mjs';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 
-export default function Home() {
+export default async function Home({ searchParams }) {
+  const params = await searchParams;
+  const submittedQuery = Array.isArray(params?.q) ? params.q[0] : params?.q;
+  const query = typeof submittedQuery === 'string' ? submittedQuery : '';
+  const matchingHolidays = searchHolidays(holidays, query);
+
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
@@ -11,7 +17,7 @@ export default function Home() {
           <p className="brand">Holiday calendar</p>
           <nav aria-label="Holiday sections">
             <ul id="holiday-nav">
-              {holidays.map((holiday) => (
+              {matchingHolidays.map((holiday) => (
                 <li key={holiday.id}><a href={`#holiday-${holiday.id}`}>{holiday.name}</a></li>
               ))}
             </ul>
@@ -24,9 +30,20 @@ export default function Home() {
           <h1>American and Christian holidays</h1>
           <p className="intro">Explore American and Christian celebrations, their meaning, and the traditions that bring people together.</p>
         </div>
+        <section className="holiday-search" aria-label="Search holidays">
+          <form action="/" method="get">
+            <label htmlFor="holiday-query">Search holidays</label>
+            <div className="search-controls">
+              <input id="holiday-query" type="search" name="q" defaultValue={query} />
+              <button type="submit">Search</button>
+            </div>
+          </form>
+          <p className="search-result-count" aria-live="polite">{matchingHolidays.length} {matchingHolidays.length === 1 ? 'holiday' : 'holidays'} found</p>
+          <a className="clear-search" href="/">Clear search</a>
+        </section>
         <div className="collection">
           <div id="holidays">
-            {holidays.map((holiday) => (
+            {matchingHolidays.length === 0 ? <p className="no-holidays">No holidays found</p> : matchingHolidays.map((holiday) => (
               <section className="holiday-section" id={`holiday-${holiday.id}`} tabIndex={-1} aria-labelledby={`holiday-title-${holiday.id}`} key={holiday.id}>
                 <div className={`holiday-card theme-${holiday.theme}`}>
                   <div className="holiday-story">
