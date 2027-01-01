@@ -28,6 +28,7 @@ function nextCalendarDay(value) {
       year += 1;
     }
   }
+  if (year > 9999) throw new TypeError('Holiday end date exceeds the iCalendar year range.');
   return `${String(year).padStart(4, '0')}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`;
 }
 
@@ -78,7 +79,9 @@ function foldLine(line) {
 function timestamp(value) {
   const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
   if (!Number.isFinite(date.getTime())) throw new TypeError('Generation time must be a valid date.');
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const iso = date.toISOString();
+  if (!/^\d{4}-/.test(iso)) throw new TypeError('Generation time exceeds the iCalendar year range.');
+  return iso.replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
 /** Serialize stored holiday records as an RFC 5545 iCalendar document. */

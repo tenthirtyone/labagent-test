@@ -96,3 +96,10 @@ test('calendar response reports serialization failures as plain 500 errors', asy
   assert.equal(response.headers.get('content-disposition'), null);
   assert.equal(await response.text(), 'Unable to generate holiday calendar.');
 });
+
+test('rejects dates and timestamps that cannot fit iCalendar four-digit years', () => {
+  assert.throws(() => serializeHolidayCalendar([fixture('9999-12-31')], fixedTime));
+  assert.throws(() => serializeHolidayCalendar([fixture()], new Date('+010000-01-01T00:00:00Z')));
+  assert.throws(() => serializeHolidayCalendar([fixture()], new Date('-000001-01-01T00:00:00Z')));
+  assert.match(serializeHolidayCalendar([fixture('9999-12-30')], fixedTime), /DTEND;VALUE=DATE:99991231\r\n/);
+});

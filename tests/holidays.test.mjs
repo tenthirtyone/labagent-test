@@ -167,4 +167,49 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   });
   assert.equal(new Set(palettes).size, themedContent.length, 'each holiday has a distinct palette');
   assert.match(styles, /@media \(max-width: 52rem\)/);
+  assert.match(html, /<form action="\/" method="get">/);
+  assert.match(html, /<label for="holiday-query">Search holidays<\/label>/);
+  assert.match(html, /name="q"/);
+  assert.match(html, />Search<\/button>/);
+
+  const assertSearchPage = async (search, expectedNames, queryValue) => {
+    const url = `${base}/${search ? `?${search}` : ''}`;
+    const result = await fetch(url);
+    assert.equal(result.status, 200, url);
+    const page = await result.text();
+    const navHtml = page.match(/<ul id="holiday-nav">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    const resultLinks = [...navHtml.matchAll(/<a href="#holiday-(\d+)">([^<]+)<\/a>/g)];
+    const resultSections = [...page.matchAll(/<section class="holiday-section" id="holiday-(\d+)" tabindex="-1" aria-labelledby="holiday-title-(\d+)">/g)];
+    assert.deepEqual(resultLinks.map((link) => link[2]), expectedNames, `${url} navigation names`);
+    assert.deepEqual(resultSections.map((section) => section[1]), resultLinks.map((link) => link[1]), `${url} navigation and sections agree in order`);
+    assert.match(page, new RegExp(`<p class="search-result-count" aria-live="polite">[\\s\\S]*?${expectedNames.length}<!-- -->[\\s\\S]*?found<\\/p>`));
+    const input = page.match(/<input\b[^>]*name="q"[^>]*>/)?.[0] ?? page.match(/<input\b[^>]*>/)?.[0];
+    assert.ok(input, `${url} has a search input`);
+    assert.ok(input.includes(`value="${queryValue}"`), `${url} retains the submitted query`);
+    if (expectedNames.length === 0) {
+      assert.match(page, /No holidays found/);
+      assert.equal(resultLinks.length, 0);
+      assert.equal(resultSections.length, 0);
+    }
+    if (search) assert.match(page, /<a class="clear-search" href="\/">Clear search<\/a>/);
+    return page;
+  };
+
+  const filteredPage = await assertSearchPage('q=%20%20eAsTeR%20%20', ['Easter'], '  eAsTeR  ');
+  const downloadLink = filteredPage.match(/<a href="([^"]+)">Download holiday calendar<\/a>/);
+  assert.ok(downloadLink, 'filtered results retain the download link');
+  const filteredDownload = await fetch(new URL(downloadLink[1], base));
+  assert.equal(filteredDownload.status, 200);
+  const filteredCalendar = await filteredDownload.text();
+  assert.equal((filteredCalendar.match(/BEGIN:VEVENT\r\n/g) || []).length, expected.length);
+  for (const [name] of expected) assert.ok(filteredCalendar.includes(`SUMMARY:${name}\r\n`));
+  await assertSearchPage('q=resurrection', ['Easter'], 'resurrection');
+  await assertSearchPage('', expected.map(([name]) => name), '');
+  await assertSearchPage('q=', expected.map(([name]) => name), '');
+  await assertSearchPage('q=%20%20', expected.map(([name]) => name), '  ');
+  await assertSearchPage('q=zz-no-holiday', [], 'zz-no-holiday');
+  await assertSearchPage('q=.*', [], '.*');
+  await assertSearchPage('q=Easter&q=Christmas', ['Easter'], 'Easter');
+  const unsafePage = await assertSearchPage('q=%3Cscript%3E', [], '&lt;script&gt;');
+  assert.doesNotMatch(unsafePage, /<script>\s*<\/script>/i);
 });
