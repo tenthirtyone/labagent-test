@@ -16,6 +16,26 @@ nav ul { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; list-style: none; pa
 nav a { font-size: .9rem; text-underline-offset: .25em; }
 nav a:hover { color: #f6c98c; }
 .hero { padding-block: clamp(3rem, 8vw, 6rem); max-width: 48rem; }
+.holiday-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem 1.25rem;
+  margin: 0 0 2rem;
+  padding: 1.25rem;
+  border: 1px solid #d8cbb5;
+  border-radius: .75rem;
+  background: #fffaf0;
+}
+.holiday-search form { flex: 1 1 18rem; }
+.holiday-search label { display: block; margin-bottom: .35rem; font-weight: 700; }
+.search-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.search-controls input { flex: 1 1 12rem; min-width: 0; padding: .65rem .75rem; border: 1px solid #8a9786; border-radius: .35rem; font: inherit; }
+.search-controls button { padding: .65rem 1rem; border: 0; border-radius: .35rem; background: #173e37; color: #fffaf0; font: inherit; font-weight: 700; cursor: pointer; }
+.search-controls input:focus-visible, .search-controls button:focus-visible { outline: 3px solid #a43e18; outline-offset: 3px; }
+.search-result-count { margin: 0; font-weight: 700; }
+.clear-search { font-weight: 700; text-underline-offset: .2em; }
+.no-holidays { padding: 1rem 0; font-weight: 700; }
 .eyebrow { margin: 0 0 1rem; color: #a43e18; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
 h1 { font-size: clamp(2.8rem, 7vw, 5rem); margin: 0 0 1.25rem; }
