@@ -5,12 +5,35 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 
 const expected = [
-  ['Easter', '2026-04-05', 'April 5, 2026'],
-  ['Independence Day', '2026-07-04', 'July 4, 2026'],
-  ['Halloween', '2026-10-31', 'October 31, 2026'],
-  ['Thanksgiving', '2026-11-26', 'November 26, 2026'],
-  ['Christmas', '2026-12-25', 'December 25, 2026'],
+  ['Easter', '2026-04-05', 'April 5, 2026', 'Easter celebrates the resurrection of Jesus Christ and is a central holiday in Christianity.'],
+  ['Independence Day', '2026-07-04', 'July 4, 2026', 'Independence Day commemorates the adoption of the Declaration of Independence on July 4, 1776.'],
+  ['Halloween', '2026-10-31', 'October 31, 2026', "Halloween is widely celebrated in the United States on October 31, the evening before All Saints' Day."],
+  ['Thanksgiving', '2026-11-26', 'November 26, 2026', 'Thanksgiving is a United States holiday observed on the fourth Thursday in November, often devoted to gratitude and gathering.'],
+  ['Christmas', '2026-12-25', 'December 25, 2026', 'Christmas celebrates the birth of Jesus Christ and is observed by Christians around the world.'],
 ];
+
+function unfoldCalendarEvents(calendar) {
+  const logicalLines = [];
+  for (const line of calendar.split('\r\n')) {
+    if (line.startsWith(' ') || line.startsWith('\t')) logicalLines[logicalLines.length - 1] += line.slice(1);
+    else logicalLines.push(line);
+  }
+  const events = [];
+  let current;
+  for (const line of logicalLines) {
+    if (line === 'BEGIN:VEVENT') current = {};
+    else if (line === 'END:VEVENT') { events.push(current); current = undefined; }
+    else if (current) {
+      const colon = line.indexOf(':');
+      current[line.slice(0, colon)] = line.slice(colon + 1);
+    }
+  }
+  return events;
+}
+
+function unescapeCalendarText(text) {
+  return text.replace(/\\([\\n,;])/g, (_, escaped) => escaped === 'n' ? '\n' : escaped);
+}
 
 const themedContent = [
   ['easter', '🌷', 'Fresh blooms &amp; new beginnings', 'pastel eggs'],
@@ -64,6 +87,32 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   assert.ok(response, `Next.js did not start: ${output}`);
   assert.equal(response.status, 200);
   const html = await response.text();
+  assert.match(html, /<a href="\/holidays\.ics">Download holiday calendar<\/a>/);
+
+  const calendarResponse = await fetch(`${base}/holidays.ics`);
+  assert.equal(calendarResponse.status, 200);
+  assert.equal(calendarResponse.headers.get('content-type'), 'text/calendar; charset=utf-8');
+  assert.match(calendarResponse.headers.get('content-disposition'), /attachment; filename="holidays\.ics"/);
+  const calendar = await calendarResponse.text();
+  assert.equal((calendar.match(/BEGIN:VEVENT/g) || []).length, expected.length);
+  assert.ok(calendar.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'));
+  const httpEvents = unfoldCalendarEvents(calendar);
+  assert.equal(httpEvents.length, expected.length);
+  for (const [index, [name, date, , description]] of expected.entries()) {
+    assert.equal(unescapeCalendarText(httpEvents[index].SUMMARY), name);
+    assert.equal(unescapeCalendarText(httpEvents[index].DESCRIPTION), description);
+    assert.match(httpEvents[index].UID, /.+@holiday-calendar\.local$/);
+    assert.match(httpEvents[index].DTSTAMP, /^\d{8}T\d{6}Z$/);
+    assert.equal(httpEvents[index]['DTSTART;VALUE=DATE'], date.replaceAll('-', ''));
+    const followingDay = new Date(new Date(`${date}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10).replaceAll('-', '');
+    assert.equal(httpEvents[index]['DTEND;VALUE=DATE'], followingDay);
+  }
+  for (const [name, date] of expected) {
+    const start = date.replaceAll('-', '');
+    assert.ok(calendar.includes(`SUMMARY:${name}\r\n`), `${name} is exported`);
+    assert.ok(calendar.includes(`DTSTART;VALUE=DATE:${start}\r\n`), `${name} has its stored date`);
+  }
+
   assert.match(html, /<html lang="en"/);
   assert.match(html, /<title>American and Christian holidays<\/title>/);
   assert.match(html, /<meta name="description" content="Discover American and Christian holidays and the traditions that make them special\."/);
@@ -146,6 +195,11 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
     const result = await fetch(url);
     assert.equal(result.status, 200, url);
     const page = await result.text();
+    const exportResponse = await fetch(`${base}/holidays.ics`);
+    assert.equal(exportResponse.status, 200);
+    const exportText = await exportResponse.text();
+    assert.equal((exportText.match(/BEGIN:VEVENT/g) || []).length, expected.length,
+      'holiday export remains complete when the page is filtered');
     const navHtml = page.match(/<ul id="holiday-nav">([\s\S]*?)<\/ul>/)?.[1] ?? '';
     const resultLinks = [...navHtml.matchAll(/<a href="#holiday-(\d+)">([^<]+)<\/a>/g)];
     const resultSections = [...page.matchAll(/<section class="holiday-section" id="holiday-(\d+)" tabindex="-1" aria-labelledby="holiday-title-(\d+)">/g)];
