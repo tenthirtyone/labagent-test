@@ -67,8 +67,16 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   assert.match(html, /<html lang="en"/);
   assert.match(html, /<title>American and Christian holidays<\/title>/);
   assert.match(html, /<meta name="description" content="Discover American and Christian holidays and the traditions that make them special\."/);
+  const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1];
+  assert.ok(body, 'page has a body');
+  const skipLinkIndex = body.indexOf('<a class="skip-link" href="#main-content">Skip to content</a>');
+  assert.notEqual(skipLinkIndex, -1, 'skip link points to main content');
+  assert.doesNotMatch(body.slice(0, skipLinkIndex), /<(?:a|button|input|select|textarea)\b|\stabindex=/i,
+    'no focusable element precedes the skip link');
+  assert.ok(skipLinkIndex < body.indexOf('<header'), 'skip link precedes header navigation');
   assert.match(html, /<header[\s\S]*<nav aria-label="Holiday sections"[\s\S]*<ul id="holiday-nav">/);
-  assert.match(html, /<main[\s\S]*<h1>American and Christian holidays<\/h1>[\s\S]*<div id="holidays">/);
+  assert.match(html, /<main class="container" id="main-content" tabindex="-1">[\s\S]*<h1>American and Christian holidays<\/h1>[\s\S]*<div id="holidays">/);
+  assert.equal([...html.matchAll(/\bid="main-content"/g)].length, 1, 'skip link target is unique');
   assert.match(html, /<footer[\s\S]*Celebrating American and Christian traditions/);
 
   const nav = html.match(/<ul id="holiday-nav">([\s\S]*?)<\/ul>/)[1];
@@ -110,6 +118,9 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   const css = await fetch(new URL(stylesheet[1].replaceAll('&amp;', '&'), base));
   assert.equal(css.status, 200);
   const styles = await css.text();
+  assert.match(styles, /\.skip-link\s*\{[^}]*position:\s*fixed/);
+  assert.match(styles, /\.skip-link:not\(:focus\)\s*\{[^}]*transform:/);
+  assert.match(styles, /a:focus-visible[^}]*outline:/);
   assert.match(styles, /prefers-reduced-motion/);
   assert.match(styles, /\.holiday-section\s*\{[^}]*padding-block:/);
   assert.doesNotMatch(styles, /grid-template-columns|display:\s*grid/);

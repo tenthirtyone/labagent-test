@@ -8,6 +8,18 @@ body {
 }
 a { color: inherit; }
 a:focus-visible, .holiday-section:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.skip-link {
+  position: fixed;
+  z-index: 10;
+  top: .75rem;
+  left: .75rem;
+  padding: .65rem 1rem;
+  color: #173e37;
+  background: #fffaf0;
+  border-radius: .25rem;
+  font-weight: 700;
+}
+.skip-link:not(:focus) { transform: translateY(calc(-100% - 1rem)); }
 .container { width: min(100% - 2rem, 70rem); margin-inline: auto; }
 .site-header { background: #173e37; color: #fffaf0; }
 .header-inner { padding-block: 1.25rem; }
