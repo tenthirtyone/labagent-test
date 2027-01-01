@@ -5,6 +5,7 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
 export default function Home() {
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <div className="container header-inner">
           <p className="brand">Holiday calendar</p>
@@ -17,7 +18,7 @@ export default function Home() {
           </nav>
         </div>
       </header>
-      <main className="container">
+      <main className="container" id="main-content" tabIndex={-1}>
         <div className="hero">
           <p className="eyebrow">A year of celebrations · 2026</p>
           <h1>American and Christian holidays</h1>
