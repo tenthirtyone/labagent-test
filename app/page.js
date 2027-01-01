@@ -34,9 +34,12 @@ export default function Home() {
                     <h2 id={`holiday-title-${holiday.id}`}>{holiday.name}</h2>
                     <p>{holiday.description}</p>
                     <p>{holiday.traditions}</p>
+                    <p className="holiday-summary">{holiday.summary}</p>
+                    <a className="holiday-link" href={holiday.wikipedia}>Read more about {holiday.name} on Wikipedia</a>
                   </div>
                   <aside className="holiday-ideas" aria-label={`${holiday.name} gathering ideas`}>
                     <span className="holiday-motif" aria-hidden="true">{holiday.motif}</span>
+                    <img className="holiday-image" src={`/images/${holiday.theme}.svg`} alt={holiday.imageAlt} width="480" height="280" loading="lazy" />
                     <span className="ideas-label">A little inspiration</span>
                     <h3>{holiday.ideasHeading}</h3>
                     <ul>

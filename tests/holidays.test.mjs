@@ -20,6 +20,14 @@ const themedContent = [
   ['christmas', '🎄', 'Comfort, joy &amp; a little sparkle', 'ornaments'],
 ];
 
+const holidayDetails = [
+  ['easter', 'Painted Easter eggs and spring flowers', 'movable feast', 'https://en.wikipedia.org/wiki/Easter'],
+  ['independence', 'Red, white and blue fireworks in the night sky', 'Declaration of Independence on July 4, 1776', 'https://en.wikipedia.org/wiki/Independence_Day_(United_States)'],
+  ['halloween', 'A glowing jack-o’-lantern under a crescent moon', 'All Saints’ Day', 'https://en.wikipedia.org/wiki/Halloween'],
+  ['thanksgiving', 'A pumpkin and autumn leaves', 'President Abraham Lincoln proclaimed a national Thanksgiving Day', 'https://en.wikipedia.org/wiki/Thanksgiving_(United_States)'],
+  ['christmas', 'A decorated Christmas tree with gifts and stars', 'public holiday in the United States', 'https://en.wikipedia.org/wiki/Christmas'],
+];
+
 // Exercise the actual Next.js server, rather than a standalone copy of the page.
 test('Next.js serves the complete holiday landing page', { timeout: 60000 }, async (t) => {
   const socket = createServer();
@@ -85,6 +93,14 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
     const ideas = content.match(/<aside[^>]*>([\s\S]*?)<\/aside>/)[1];
     assert.equal([...ideas.matchAll(/<li>/g)].length, 3, `${name} has gathering ideas`);
     assert.ok(ideas.includes(detail), `${name} has holiday-specific inspiration`);
+    const [image, alt, summary, wikipedia] = holidayDetails[i];
+    assert.ok(content.includes(`src="/images/${image}.svg"`), `${name} has a festive image`);
+    assert.ok(content.includes(`alt="${alt}"`), `${name} image has descriptive alternative text`);
+    assert.ok(content.includes(summary), `${name} has an additional summary detail`);
+    assert.ok(content.replaceAll('<!-- -->', '').includes(`href="${wikipedia}">Read more about ${name} on Wikipedia</a>`), `${name} links to its Wikipedia article`);
+    const imageResponse = await fetch(`${base}/images/${image}.svg`);
+    assert.equal(imageResponse.status, 200, `${name} image is served`);
+    assert.match(await imageResponse.text(), /<svg\b/);
   }
   assert.match(html, /Easter celebrates the resurrection of Jesus Christ/);
   assert.match(html, /families may also decorate trees, exchange gifts and share a meal/);
