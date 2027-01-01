@@ -12,6 +12,14 @@ const expected = [
   ['Christmas', '2026-12-25', 'December 25, 2026'],
 ];
 
+const exportedDescriptions = [
+  'Easter celebrates the resurrection of Jesus Christ and is a central holiday in Christianity.',
+  'Independence Day commemorates the adoption of the Declaration of Independence on July 4, 1776.',
+  "Halloween is widely celebrated in the United States on October 31, the evening before All Saints' Day.",
+  'Thanksgiving is a United States holiday observed on the fourth Thursday in November, often devoted to gratitude and gathering.',
+  'Christmas celebrates the birth of Jesus Christ and is observed by Christians around the world.',
+];
+
 const themedContent = [
   ['easter', '🌷', 'Fresh blooms &amp; new beginnings', 'pastel eggs'],
   ['independence', '🇺🇸', 'A backyard kind of celebration', 'fireworks'],
@@ -19,6 +27,10 @@ const themedContent = [
   ['thanksgiving', '🍂', 'A place for everyone at the table', 'gratitude'],
   ['christmas', '🎄', 'Comfort, joy &amp; a little sparkle', 'ornaments'],
 ];
+
+function decodeCalendarText(value) {
+  return value.replace(/\\([\\,;nN])/g, (_, escaped) => escaped === 'n' || escaped === 'N' ? '\n' : escaped);
+}
 
 const holidayDetails = [
   ['easter', 'Painted Easter eggs and spring flowers', 'movable feast', 'https://en.wikipedia.org/wiki/Easter'],
@@ -74,6 +86,7 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   assert.doesNotMatch(body.slice(0, skipLinkIndex), /<(?:a|button|input|select|textarea)\b|\stabindex=/i,
     'no focusable element precedes the skip link');
   assert.ok(skipLinkIndex < body.indexOf('<header'), 'skip link precedes header navigation');
+  assert.match(html, /<a href="\/holidays\.ics">Download holiday calendar<\/a>/, 'calendar download has a clear label');
   assert.match(html, /<header[\s\S]*<nav aria-label="Holiday sections"[\s\S]*<ul id="holiday-nav">/);
   assert.match(html, /<main class="container" id="main-content" tabindex="-1">[\s\S]*<h1>American and Christian holidays<\/h1>[\s\S]*<div id="holidays">/);
   assert.equal([...html.matchAll(/\bid="main-content"/g)].length, 1, 'skip link target is unique');
@@ -112,6 +125,26 @@ test('Next.js serves the complete holiday landing page', { timeout: 60000 }, asy
   }
   assert.match(html, /Easter celebrates the resurrection of Jesus Christ/);
   assert.match(html, /families may also decorate trees, exchange gifts and share a meal/);
+
+  const download = await fetch(`${base}/holidays.ics`);
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get('content-type'), 'text/calendar; charset=utf-8');
+  assert.equal(download.headers.get('content-disposition'), 'attachment; filename="holidays.ics"');
+  const calendar = await download.text();
+  assert.ok(calendar.endsWith('\r\n'));
+  const eventBlocks = calendar.replace(/\r\n /g, '').split('BEGIN:VEVENT\r\n').slice(1).map((block) => block.split('\r\nEND:VEVENT')[0].split('\r\n'));
+  assert.equal(eventBlocks.length, expected.length);
+  for (const [i, [name, date]] of expected.entries()) {
+    const event = eventBlocks[i];
+    const compactDate = date.replaceAll('-', '');
+    assert.ok(event.includes(`DTSTART;VALUE=DATE:${compactDate}`));
+    const dateNext = ['20260406', '20260705', '20261101', '20261127', '20261226'][i];
+    assert.ok(event.includes(`DTEND;VALUE=DATE:${dateNext}`));
+    assert.ok(event.includes(`SUMMARY:${name}`));
+    const description = event.find((line) => line.startsWith('DESCRIPTION:'));
+    assert.ok(description, `${name} has a description`);
+    assert.equal(decodeCalendarText(description.slice('DESCRIPTION:'.length)), exportedDescriptions[i]);
+  }
 
   const stylesheet = html.match(/<link rel="stylesheet" href="([^"]+)"/);
   assert.ok(stylesheet, 'page links to its styles');

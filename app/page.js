@@ -24,6 +24,7 @@ export default function Home() {
           <h1>American and Christian holidays</h1>
           <p className="intro">Explore American and Christian celebrations, their meaning, and the traditions that bring people together.</p>
         </div>
+        <p><a href="/holidays.ics">Download holiday calendar</a></p>
         <div className="collection">
           <div id="holidays">
             {holidays.map((holiday) => (
