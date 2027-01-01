@@ -29,6 +29,7 @@ export default async function Home({ searchParams }) {
           <p className="eyebrow">A year of celebrations · 2026</p>
           <h1>American and Christian holidays</h1>
           <p className="intro">Explore American and Christian celebrations, their meaning, and the traditions that bring people together.</p>
+          <p><a href="/holidays.ics">Download holiday calendar</a></p>
         </div>
         <section className="holiday-search" aria-label="Search holidays">
           <form action="/" method="get">
