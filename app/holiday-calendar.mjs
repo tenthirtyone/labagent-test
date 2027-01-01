@@ -31,6 +31,13 @@ function validateRecords(records) {
     if (typeof record.description !== 'string') {
       throw new TypeError('Each holiday must have a string description.');
     }
+    // RFC 5545 content lines cannot carry control characters other than tabs
+    // and escaped newlines, or lone UTF-16 surrogates that are not valid UTF-8.
+    for (const text of [record.name, record.description]) {
+      if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]/u.test(text)) {
+        throw new TypeError('Holiday text contains characters that cannot be represented in iCalendar.');
+      }
+    }
     const parsedDate = validateDate(record.date);
     return { id: record.id, name: record.name, description: record.description, date: record.date, parsedDate };
   });
@@ -78,7 +85,9 @@ function foldContentLine(line) {
 
 function formatTimestamp(now) {
   const date = now instanceof Date ? now : new Date(now);
-  if (!Number.isFinite(date.getTime())) throw new TypeError('Generation time must be a valid date.');
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) {
+    throw new TypeError('Generation time must be a valid date with a four-digit year.');
+  }
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 

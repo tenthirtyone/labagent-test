@@ -121,3 +121,19 @@ test('route responds with attachment headers and converts serialization failures
   assert.equal(failure.headers.get('content-type'), 'text/plain; charset=utf-8');
   assert.equal(await failure.text(), 'Unable to generate holiday calendar.');
 });
+
+test('rejects text that cannot be represented in an iCalendar TEXT value', () => {
+  for (const text of ['bad\u0000text', 'bad\u000btext', 'bad\u007ftext', 'bad\ud800text', 'bad\udc00text']) {
+    for (const field of ['name', 'description']) {
+      assert.throws(() => serializeHolidayCalendar([{ ...fixture, [field]: text }]), /text/i, `${field}: ${JSON.stringify(text)}`);
+    }
+  }
+  const event = eventsFrom(serializeHolidayCalendar([{ ...fixture, description: 'tab\t and emoji 😀' }]))[0];
+  assert.equal(decodeText(event.DESCRIPTION), 'tab\t and emoji 😀');
+});
+
+test('rejects generation timestamps outside the four-digit calendar year range', () => {
+  for (const now of [new Date('+010000-01-01T00:00:00Z'), new Date('-000001-01-01T00:00:00Z')]) {
+    assert.throws(() => serializeHolidayCalendar([fixture], { now }), /generation time/i);
+  }
+});
